@@ -1,0 +1,442 @@
+[
+  {
+    "id": 1,
+    "difficulty": "easy",
+    "split": "dev",
+    "question": "How many customers are there?",
+    "sql": "SELECT COUNT(*) FROM customers",
+    "note": "Basic COUNT on one table."
+  },
+  {
+    "id": 2,
+    "difficulty": "easy",
+    "split": "test",
+    "question": "How many orders failed to sync?",
+    "sql": "SELECT COUNT(*) FROM orders WHERE sync_status = 'FAILED'",
+    "note": "Filter on an exact uppercase value."
+  },
+  {
+    "id": 3,
+    "difficulty": "easy",
+    "split": "dev",
+    "question": "How many subscriptions are on the PRO plan?",
+    "sql": "SELECT COUNT(*) FROM subscriptions WHERE plan = 'PRO'",
+    "note": "Simple WHERE filter."
+  },
+  {
+    "id": 4,
+    "difficulty": "easy",
+    "split": "test",
+    "question": "How many customers are in each city?",
+    "sql": "SELECT city, COUNT(*) FROM customers GROUP BY city",
+    "note": "Basic GROUP BY."
+  },
+  {
+    "id": 5,
+    "difficulty": "medium",
+    "split": "dev",
+    "question": "How many failed orders are there for each order type?",
+    "sql": "SELECT order_type, COUNT(*) FROM orders WHERE sync_status = 'FAILED' GROUP BY order_type",
+    "note": "Filter + GROUP BY."
+  },
+  {
+    "id": 6,
+    "difficulty": "medium",
+    "split": "test",
+    "question": "What is the total monthly amount of all active subscriptions?",
+    "sql": "SELECT SUM(monthly_amount) FROM subscriptions WHERE status = 'ACTIVE'",
+    "note": "SUM with filter."
+  },
+  {
+    "id": 7,
+    "difficulty": "medium",
+    "split": "dev",
+    "question": "How many orders were placed in 2026?",
+    "sql": "SELECT COUNT(*) FROM orders WHERE order_date LIKE '2026-%'",
+    "note": "Dates stored as TEXT YYYY-MM-DD."
+  },
+  {
+    "id": 8,
+    "difficulty": "hard",
+    "split": "dev",
+    "question": "Show each city with its number of failed orders.",
+    "sql": "SELECT c.city, COUNT(*) FROM orders o JOIN subscriptions s ON o.subscription_id = s.subscription_id JOIN customers c ON s.customer_id = c.customer_id WHERE o.sync_status = 'FAILED' GROUP BY c.city",
+    "note": "3-table join + GROUP BY."
+  },
+  {
+    "id": 9,
+    "difficulty": "hard",
+    "split": "test",
+    "question": "Which customers have more than one subscription? Show the customer name and number of subscriptions.",
+    "sql": "SELECT c.name, COUNT(*) FROM customers c JOIN subscriptions s ON s.customer_id = c.customer_id GROUP BY c.customer_id HAVING COUNT(*) > 1",
+    "note": "JOIN + HAVING."
+  },
+  {
+    "id": 10,
+    "difficulty": "ambiguous",
+    "split": "dev",
+    "question": "What is the total monthly revenue from Enterprise customers?",
+    "sql": "SELECT SUM(s.monthly_amount) FROM subscriptions s JOIN customers c ON s.customer_id = c.customer_id WHERE c.segment = 'ENTERPRISE' AND s.status = 'ACTIVE'",
+    "note": "'Enterprise customers' = customers.segment (not plan); revenue = active only."
+  },
+  {
+    "id": 11,
+    "difficulty": "medium",
+    "split": "dev",
+    "question": "What percentage of orders failed to sync?",
+    "sql": "SELECT ROUND(100.0 * SUM(sync_status = 'FAILED') / COUNT(*), 2) FROM orders",
+    "note": "Percentages: needs 100.0 to avoid integer division."
+  },
+  {
+    "id": 12,
+    "difficulty": "ambiguous",
+    "split": "test",
+    "question": "What is our churn rate?",
+    "sql": "SELECT ROUND(100.0 * SUM(status = 'CLOSED') / COUNT(*), 2) FROM subscriptions",
+    "note": "Definition: closed subscriptions / all subscriptions."
+  },
+  {
+    "id": 13,
+    "difficulty": "hard",
+    "split": "dev",
+    "question": "How many customers have never had a failed order?",
+    "sql": "SELECT COUNT(*) FROM customers WHERE customer_id NOT IN (SELECT s.customer_id FROM subscriptions s JOIN orders o ON o.subscription_id = s.subscription_id WHERE o.sync_status = 'FAILED')",
+    "note": "'Never' questions: NOT IN; includes customers with no subscriptions."
+  },
+  {
+    "id": 14,
+    "difficulty": "medium",
+    "split": "test",
+    "question": "How many orders were placed in each month of 2026? Show the month as YYYY-MM.",
+    "sql": "SELECT substr(order_date, 1, 7), COUNT(*) FROM orders WHERE order_date LIKE '2026-%' GROUP BY 1",
+    "note": "Month grouping; format must match."
+  },
+  {
+    "id": 15,
+    "difficulty": "ambiguous",
+    "split": "dev",
+    "question": "How many failed orders were there last month?",
+    "sql": "SELECT COUNT(*) FROM orders WHERE sync_status = 'FAILED' AND order_date LIKE '2026-10-%'",
+    "note": "Relative date: model needs today's date (Nov 2026 -> Oct 2026)."
+  },
+  {
+    "id": 16,
+    "difficulty": "easy",
+    "split": "dev",
+    "question": "How many subscriptions are there in total?",
+    "sql": "SELECT COUNT(*) FROM subscriptions",
+    "note": "Basic COUNT."
+  },
+  {
+    "id": 17,
+    "difficulty": "easy",
+    "split": "test",
+    "question": "How many orders are there in total?",
+    "sql": "SELECT COUNT(*) FROM orders",
+    "note": "Basic COUNT."
+  },
+  {
+    "id": 18,
+    "difficulty": "easy",
+    "split": "dev",
+    "question": "How many customers are in Mumbai?",
+    "sql": "SELECT COUNT(*) FROM customers WHERE city = 'Mumbai'",
+    "note": "Filter on a text value with exact casing."
+  },
+  {
+    "id": 19,
+    "difficulty": "easy",
+    "split": "test",
+    "question": "How many customers belong to the ENTERPRISE segment?",
+    "sql": "SELECT COUNT(*) FROM customers WHERE segment = 'ENTERPRISE'",
+    "note": "Segment column, not plan."
+  },
+  {
+    "id": 20,
+    "difficulty": "easy",
+    "split": "dev",
+    "question": "How many subscriptions are closed?",
+    "sql": "SELECT COUNT(*) FROM subscriptions WHERE status = 'CLOSED'",
+    "note": "Status filter."
+  },
+  {
+    "id": 21,
+    "difficulty": "easy",
+    "split": "test",
+    "question": "How many RENEWAL orders are there?",
+    "sql": "SELECT COUNT(*) FROM orders WHERE order_type = 'RENEWAL'",
+    "note": "Order type filter."
+  },
+  {
+    "id": 22,
+    "difficulty": "easy",
+    "split": "dev",
+    "question": "How many orders synced successfully?",
+    "sql": "SELECT COUNT(*) FROM orders WHERE sync_status = 'SUCCESS'",
+    "note": "Synonym: 'synced successfully' -> SUCCESS."
+  },
+  {
+    "id": 23,
+    "difficulty": "easy",
+    "split": "test",
+    "question": "What is the highest monthly amount of any subscription?",
+    "sql": "SELECT MAX(monthly_amount) FROM subscriptions",
+    "note": "MAX aggregate."
+  },
+  {
+    "id": 24,
+    "difficulty": "easy",
+    "split": "dev",
+    "question": "How many subscriptions are there on each plan? Show the plan and the count.",
+    "sql": "SELECT plan, COUNT(*) FROM subscriptions GROUP BY plan",
+    "note": "GROUP BY with explicit output columns."
+  },
+  {
+    "id": 25,
+    "difficulty": "easy",
+    "split": "test",
+    "question": "How many unsuccessful syncs were there?",
+    "sql": "SELECT COUNT(*) FROM orders WHERE sync_status = 'FAILED'",
+    "note": "Paraphrase: 'unsuccessful syncs' -> FAILED."
+  },
+  {
+    "id": 26,
+    "difficulty": "easy",
+    "split": "dev",
+    "question": "Which cities do we have customers in?",
+    "sql": "SELECT DISTINCT city FROM customers",
+    "note": "DISTINCT."
+  },
+  {
+    "id": 27,
+    "difficulty": "medium",
+    "split": "dev",
+    "question": "What is the average monthly amount of active subscriptions?",
+    "sql": "SELECT ROUND(AVG(monthly_amount), 2) FROM subscriptions WHERE status = 'ACTIVE'",
+    "note": "AVG with filter; rounding handled by normalize()."
+  },
+  {
+    "id": 28,
+    "difficulty": "medium",
+    "split": "test",
+    "question": "How many subscriptions started in 2025?",
+    "sql": "SELECT COUNT(*) FROM subscriptions WHERE start_date LIKE '2025-%'",
+    "note": "Year filter on start_date (not order_date)."
+  },
+  {
+    "id": 29,
+    "difficulty": "medium",
+    "split": "dev",
+    "question": "How many active subscriptions does each plan have? Show the plan and the count.",
+    "sql": "SELECT plan, COUNT(*) FROM subscriptions WHERE status = 'ACTIVE' GROUP BY plan",
+    "note": "Filter + GROUP BY."
+  },
+  {
+    "id": 30,
+    "difficulty": "medium",
+    "split": "test",
+    "question": "What is the total amount of all failed orders?",
+    "sql": "SELECT SUM(amount) FROM orders WHERE sync_status = 'FAILED'",
+    "note": "Uses orders.amount, not monthly_amount."
+  },
+  {
+    "id": 31,
+    "difficulty": "medium",
+    "split": "dev",
+    "question": "Which order types have more than 5 failed orders? Show the order type and the number of failures.",
+    "sql": "SELECT order_type, COUNT(*) FROM orders WHERE sync_status = 'FAILED' GROUP BY order_type HAVING COUNT(*) > 5",
+    "note": "WHERE vs HAVING."
+  },
+  {
+    "id": 32,
+    "difficulty": "medium",
+    "split": "test",
+    "question": "What is the date of the earliest order?",
+    "sql": "SELECT MIN(order_date) FROM orders",
+    "note": "MIN on a text date works because of YYYY-MM-DD format."
+  },
+  {
+    "id": 33,
+    "difficulty": "medium",
+    "split": "dev",
+    "question": "What is the date of the most recent order?",
+    "sql": "SELECT MAX(order_date) FROM orders",
+    "note": "MAX on a text date."
+  },
+  {
+    "id": 34,
+    "difficulty": "medium",
+    "split": "test",
+    "question": "How many orders were placed between 2025-06-01 and 2025-12-31, inclusive?",
+    "sql": "SELECT COUNT(*) FROM orders WHERE order_date BETWEEN '2025-06-01' AND '2025-12-31'",
+    "note": "Inclusive date range."
+  },
+  {
+    "id": 35,
+    "difficulty": "medium",
+    "split": "dev",
+    "question": "How many customers are in each segment? Show the segment and the count.",
+    "sql": "SELECT segment, COUNT(*) FROM customers GROUP BY segment",
+    "note": "GROUP BY on segment."
+  },
+  {
+    "id": 36,
+    "difficulty": "medium",
+    "split": "test",
+    "question": "How many active subscriptions are on the ENTERPRISE plan?",
+    "sql": "SELECT COUNT(*) FROM subscriptions WHERE plan = 'ENTERPRISE' AND status = 'ACTIVE'",
+    "note": "Two conditions; ENTERPRISE here is a plan."
+  },
+  {
+    "id": 37,
+    "difficulty": "medium",
+    "split": "dev",
+    "question": "How many orders were placed in each year? Show the year as YYYY and the count.",
+    "sql": "SELECT substr(order_date, 1, 4), COUNT(*) FROM orders GROUP BY 1",
+    "note": "Year extraction from text date."
+  },
+  {
+    "id": 38,
+    "difficulty": "medium",
+    "split": "test",
+    "question": "How many CLOSE orders failed to sync?",
+    "sql": "SELECT COUNT(*) FROM orders WHERE order_type = 'CLOSE' AND sync_status = 'FAILED'",
+    "note": "Two filters on one table."
+  },
+  {
+    "id": 39,
+    "difficulty": "medium",
+    "split": "dev",
+    "question": "What is the total monthly amount of active subscriptions for each plan? Show the plan and the total.",
+    "sql": "SELECT plan, SUM(monthly_amount) FROM subscriptions WHERE status = 'ACTIVE' GROUP BY plan",
+    "note": "SUM + GROUP BY."
+  },
+  {
+    "id": 40,
+    "difficulty": "medium",
+    "split": "test",
+    "question": "How many distinct customers have at least one subscription?",
+    "sql": "SELECT COUNT(DISTINCT customer_id) FROM subscriptions",
+    "note": "COUNT DISTINCT."
+  },
+  {
+    "id": 41,
+    "difficulty": "medium",
+    "split": "dev",
+    "question": "What percentage of subscriptions are on the PRO plan?",
+    "sql": "SELECT ROUND(100.0 * SUM(plan = 'PRO') / COUNT(*), 2) FROM subscriptions",
+    "note": "Percentage calculation."
+  },
+  {
+    "id": 42,
+    "difficulty": "medium",
+    "split": "test",
+    "question": "How many orders belong to active subscriptions versus closed subscriptions? Show the subscription status and the order count.",
+    "sql": "SELECT s.status, COUNT(*) FROM orders o JOIN subscriptions s ON o.subscription_id = s.subscription_id GROUP BY s.status",
+    "note": "2-table join + GROUP BY."
+  },
+  {
+    "id": 43,
+    "difficulty": "hard",
+    "split": "dev",
+    "question": "Which city has the highest total monthly amount from active subscriptions? Show the city and the total.",
+    "sql": "SELECT c.city, SUM(s.monthly_amount) FROM subscriptions s JOIN customers c ON s.customer_id = c.customer_id WHERE s.status = 'ACTIVE' GROUP BY c.city ORDER BY 2 DESC LIMIT 1",
+    "note": "Join + aggregate + top-1."
+  },
+  {
+    "id": 44,
+    "difficulty": "hard",
+    "split": "test",
+    "question": "How many customers have no subscriptions at all?",
+    "sql": "SELECT COUNT(*) FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM subscriptions)",
+    "note": "Anti-join with NOT IN."
+  },
+  {
+    "id": 45,
+    "difficulty": "hard",
+    "split": "dev",
+    "question": "Which subscriptions have more than one failed order? Show the subscription_id and the number of failed orders.",
+    "sql": "SELECT subscription_id, COUNT(*) FROM orders WHERE sync_status = 'FAILED' GROUP BY subscription_id HAVING COUNT(*) > 1",
+    "note": "GROUP BY + HAVING on failures."
+  },
+  {
+    "id": 46,
+    "difficulty": "hard",
+    "split": "test",
+    "question": "How many failed orders are there for each customer segment? Show the segment and the count.",
+    "sql": "SELECT c.segment, COUNT(*) FROM orders o JOIN subscriptions s ON o.subscription_id = s.subscription_id JOIN customers c ON s.customer_id = c.customer_id WHERE o.sync_status = 'FAILED' GROUP BY c.segment",
+    "note": "3-table join grouped by segment."
+  },
+  {
+    "id": 47,
+    "difficulty": "hard",
+    "split": "dev",
+    "question": "How many subscriptions have only a CREATE order and no other orders?",
+    "sql": "SELECT COUNT(*) FROM subscriptions WHERE subscription_id NOT IN (SELECT subscription_id FROM orders WHERE order_type <> 'CREATE')",
+    "note": "'Only' questions: exclude anything else."
+  },
+  {
+    "id": 48,
+    "difficulty": "hard",
+    "split": "test",
+    "question": "Who are the top 5 customers by number of orders? Show the customer name and order count, breaking ties by customer_id ascending.",
+    "sql": "SELECT c.name, COUNT(*) FROM orders o JOIN subscriptions s ON o.subscription_id = s.subscription_id JOIN customers c ON s.customer_id = c.customer_id GROUP BY c.customer_id ORDER BY COUNT(*) DESC, c.customer_id ASC LIMIT 5",
+    "note": "Top-N with explicit tie-break."
+  },
+  {
+    "id": 49,
+    "difficulty": "hard",
+    "split": "dev",
+    "question": "What is the failure rate for each order type? Show the order type and the percentage of failed orders, rounded to 2 decimals.",
+    "sql": "SELECT order_type, ROUND(100.0 * SUM(sync_status = 'FAILED') / COUNT(*), 2) FROM orders GROUP BY order_type",
+    "note": "Per-group percentage."
+  },
+  {
+    "id": 50,
+    "difficulty": "hard",
+    "split": "test",
+    "question": "Which customers have both an active and a closed subscription? Show the customer name.",
+    "sql": "SELECT c.name FROM customers c JOIN subscriptions s ON s.customer_id = c.customer_id GROUP BY c.customer_id HAVING SUM(s.status = 'ACTIVE') > 0 AND SUM(s.status = 'CLOSED') > 0",
+    "note": "Conditional aggregation in HAVING."
+  },
+  {
+    "id": 51,
+    "difficulty": "hard",
+    "split": "dev",
+    "question": "For ENTERPRISE segment customers, how many failed orders are there in each city? Show the city and the count.",
+    "sql": "SELECT c.city, COUNT(*) FROM orders o JOIN subscriptions s ON o.subscription_id = s.subscription_id JOIN customers c ON s.customer_id = c.customer_id WHERE o.sync_status = 'FAILED' AND c.segment = 'ENTERPRISE' GROUP BY c.city",
+    "note": "3-table join with two filters."
+  },
+  {
+    "id": 52,
+    "difficulty": "ambiguous",
+    "split": "test",
+    "question": "How much revenue do we make each month?",
+    "sql": "SELECT SUM(monthly_amount) FROM subscriptions WHERE status = 'ACTIVE'",
+    "note": "Definition: monthly revenue = sum of monthly_amount of ACTIVE subscriptions (not order amounts, not per-month breakdown)."
+  },
+  {
+    "id": 53,
+    "difficulty": "ambiguous",
+    "split": "dev",
+    "question": "How many new subscriptions did we get in 2026?",
+    "sql": "SELECT COUNT(*) FROM subscriptions WHERE start_date LIKE '2026-%'",
+    "note": "Definition: 'new' = start_date in 2026 (not CREATE orders, whose dates can differ)."
+  },
+  {
+    "id": 54,
+    "difficulty": "ambiguous",
+    "split": "test",
+    "question": "Who are our top 3 biggest customers?",
+    "sql": "SELECT c.name, SUM(s.monthly_amount) FROM customers c JOIN subscriptions s ON s.customer_id = c.customer_id WHERE s.status = 'ACTIVE' GROUP BY c.customer_id ORDER BY 2 DESC, c.customer_id ASC LIMIT 3",
+    "note": "Definition: biggest = highest active monthly amount; show name and total; ties by customer_id."
+  },
+  {
+    "id": 55,
+    "difficulty": "ambiguous",
+    "split": "dev",
+    "question": "How many customers have churned?",
+    "sql": "SELECT COUNT(*) FROM (SELECT customer_id FROM subscriptions GROUP BY customer_id HAVING SUM(status = 'ACTIVE') = 0 AND SUM(status = 'CLOSED') > 0)",
+    "note": "Definition: churned = has a CLOSED subscription and no ACTIVE one."
+  }
+]

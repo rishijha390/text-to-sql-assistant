@@ -1,0 +1,96 @@
+{
+  "model": "models/gemini-3.5-flash-lite",
+  "score": 1.0,
+  "results": [
+    {
+      "id": 1,
+      "difficulty": "easy",
+      "question": "How many customers are there?",
+      "sql": "SELECT COUNT(*) FROM customers",
+      "predicted_sql": "SELECT count(*) FROM customers",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 2,
+      "difficulty": "easy",
+      "question": "How many orders failed to sync?",
+      "sql": "SELECT COUNT(*) FROM orders WHERE sync_status = 'FAILED'",
+      "predicted_sql": "SELECT COUNT(*) FROM orders WHERE sync_status = 'FAILED';",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 3,
+      "difficulty": "easy",
+      "question": "How many subscriptions are on the PRO plan?",
+      "sql": "SELECT COUNT(*) FROM subscriptions WHERE plan = 'PRO'",
+      "predicted_sql": "SELECT count(*) FROM subscriptions WHERE plan = 'PRO'",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 4,
+      "difficulty": "easy",
+      "question": "How many customers are in each city?",
+      "sql": "SELECT city, COUNT(*) FROM customers GROUP BY city",
+      "predicted_sql": "SELECT city, COUNT(*) AS customer_count FROM customers GROUP BY city",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 5,
+      "difficulty": "medium",
+      "question": "How many failed orders are there for each order type?",
+      "sql": "SELECT order_type, COUNT(*) FROM orders WHERE sync_status = 'FAILED' GROUP BY order_type",
+      "predicted_sql": "SELECT order_type, COUNT(*) AS failed_count FROM orders WHERE sync_status = 'FAILED' GROUP BY order_type",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 6,
+      "difficulty": "medium",
+      "question": "What is the total monthly amount of all active subscriptions?",
+      "sql": "SELECT SUM(monthly_amount) FROM subscriptions WHERE status = 'ACTIVE'",
+      "predicted_sql": "SELECT SUM(monthly_amount) FROM subscriptions WHERE status = 'ACTIVE';",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 7,
+      "difficulty": "medium",
+      "question": "How many orders were placed in 2026?",
+      "sql": "SELECT COUNT(*) FROM orders WHERE order_date LIKE '2026-%'",
+      "predicted_sql": "SELECT count(*) FROM orders WHERE order_date LIKE '2026%'",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 8,
+      "difficulty": "hard",
+      "question": "Show each city with its number of failed orders.",
+      "sql": "SELECT c.city, COUNT(*) FROM orders o JOIN subscriptions s ON o.subscription_id = s.subscription_id JOIN customers c ON s.customer_id = c.customer_id WHERE o.sync_status = 'FAILED' GROUP BY c.city",
+      "predicted_sql": "SELECT c.city, COUNT(o.order_id) AS failed_orders_count\nFROM customers c\nJOIN subscriptions s ON c.customer_id = s.customer_id\nJOIN orders o ON s.subscription_id = o.subscription_id\nWHERE o.sync_status = 'FAILED'\nGROUP BY c.city",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 9,
+      "difficulty": "hard",
+      "question": "Which customers have more than one subscription? Show the customer name and number of subscriptions.",
+      "sql": "SELECT c.name, COUNT(*) FROM customers c JOIN subscriptions s ON s.customer_id = c.customer_id GROUP BY c.customer_id HAVING COUNT(*) > 1",
+      "predicted_sql": "SELECT c.name, COUNT(s.subscription_id) AS subscription_count\nFROM customers c\nJOIN subscriptions s ON c.customer_id = s.customer_id\nGROUP BY c.customer_id, c.name\nHAVING COUNT(s.subscription_id) > 1",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 10,
+      "difficulty": "ambiguous",
+      "question": "What is the total monthly revenue from Enterprise customers?",
+      "sql": "SELECT SUM(s.monthly_amount) FROM subscriptions s JOIN customers c ON s.customer_id = c.customer_id WHERE c.segment = 'ENTERPRISE' AND s.status = 'ACTIVE'",
+      "predicted_sql": "SELECT SUM(s.monthly_amount) FROM subscriptions s JOIN customers c ON s.customer_id = c.customer_id WHERE c.segment = 'ENTERPRISE' AND s.status = 'ACTIVE'",
+      "correct": true,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,281 @@
+{
+  "model": "models/gemini-3.5-flash-lite",
+  "score": 0.92,
+  "results": [
+    {
+      "id": 2,
+      "difficulty": "easy",
+      "split": "test",
+      "question": "How many orders failed to sync?",
+      "sql": "SELECT COUNT(*) FROM orders WHERE sync_status = 'FAILED'",
+      "note": "Filter on an exact uppercase value.",
+      "predicted_sql": "SELECT COUNT(*) FROM orders WHERE sync_status = 'FAILED';",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 4,
+      "difficulty": "easy",
+      "split": "test",
+      "question": "How many customers are in each city?",
+      "sql": "SELECT city, COUNT(*) FROM customers GROUP BY city",
+      "note": "Basic GROUP BY.",
+      "predicted_sql": "SELECT city, COUNT(*) FROM customers GROUP BY city",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 6,
+      "difficulty": "medium",
+      "split": "test",
+      "question": "What is the total monthly amount of all active subscriptions?",
+      "sql": "SELECT SUM(monthly_amount) FROM subscriptions WHERE status = 'ACTIVE'",
+      "note": "SUM with filter.",
+      "predicted_sql": "SELECT SUM(monthly_amount) FROM subscriptions WHERE status = 'ACTIVE'",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 9,
+      "difficulty": "hard",
+      "split": "test",
+      "question": "Which customers have more than one subscription? Show the customer name and number of subscriptions.",
+      "sql": "SELECT c.name, COUNT(*) FROM customers c JOIN subscriptions s ON s.customer_id = c.customer_id GROUP BY c.customer_id HAVING COUNT(*) > 1",
+      "note": "JOIN + HAVING.",
+      "predicted_sql": "SELECT c.name, COUNT(s.subscription_id) AS number_of_subscriptions\nFROM customers c\nJOIN subscriptions s ON c.customer_id = s.customer_id\nGROUP BY c.customer_id, c.name\nHAVING COUNT(s.subscription_id) > 1;",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 12,
+      "difficulty": "ambiguous",
+      "split": "test",
+      "question": "What is our churn rate?",
+      "sql": "SELECT ROUND(100.0 * SUM(status = 'CLOSED') / COUNT(*), 2) FROM subscriptions",
+      "note": "Definition: closed subscriptions / all subscriptions.",
+      "predicted_sql": "SELECT (CAST(SUM(CASE WHEN status = 'CLOSED' THEN 1 ELSE 0 END) AS REAL) / COUNT(*)) * 100 AS churn_rate FROM subscriptions",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 14,
+      "difficulty": "medium",
+      "split": "test",
+      "question": "How many orders were placed in each month of 2026? Show the month as YYYY-MM.",
+      "sql": "SELECT substr(order_date, 1, 7), COUNT(*) FROM orders WHERE order_date LIKE '2026-%' GROUP BY 1",
+      "note": "Month grouping; format must match.",
+      "predicted_sql": "SELECT strftime('%Y-%m', order_date) AS month, COUNT(*) AS order_count FROM orders WHERE order_date LIKE '2026-%' GROUP BY month ORDER BY month;",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 17,
+      "difficulty": "easy",
+      "split": "test",
+      "question": "How many orders are there in total?",
+      "sql": "SELECT COUNT(*) FROM orders",
+      "note": "Basic COUNT.",
+      "predicted_sql": "SELECT count(*) FROM orders",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 19,
+      "difficulty": "easy",
+      "split": "test",
+      "question": "How many customers belong to the ENTERPRISE segment?",
+      "sql": "SELECT COUNT(*) FROM customers WHERE segment = 'ENTERPRISE'",
+      "note": "Segment column, not plan.",
+      "predicted_sql": "SELECT COUNT(*) FROM customers WHERE segment = 'ENTERPRISE'",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 21,
+      "difficulty": "easy",
+      "split": "test",
+      "question": "How many RENEWAL orders are there?",
+      "sql": "SELECT COUNT(*) FROM orders WHERE order_type = 'RENEWAL'",
+      "note": "Order type filter.",
+      "predicted_sql": "SELECT count(*) FROM orders WHERE order_type = 'RENEWAL'",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 23,
+      "difficulty": "easy",
+      "split": "test",
+      "question": "What is the highest monthly amount of any subscription?",
+      "sql": "SELECT MAX(monthly_amount) FROM subscriptions",
+      "note": "MAX aggregate.",
+      "predicted_sql": "SELECT MAX(monthly_amount) FROM subscriptions",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 25,
+      "difficulty": "easy",
+      "split": "test",
+      "question": "How many unsuccessful syncs were there?",
+      "sql": "SELECT COUNT(*) FROM orders WHERE sync_status = 'FAILED'",
+      "note": "Paraphrase: 'unsuccessful syncs' -> FAILED.",
+      "predicted_sql": "SELECT count(*) FROM orders WHERE sync_status = 'FAILED'",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 28,
+      "difficulty": "medium",
+      "split": "test",
+      "question": "How many subscriptions started in 2025?",
+      "sql": "SELECT COUNT(*) FROM subscriptions WHERE start_date LIKE '2025-%'",
+      "note": "Year filter on start_date (not order_date).",
+      "predicted_sql": "SELECT COUNT(*) FROM subscriptions WHERE start_date LIKE '2025%'",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 30,
+      "difficulty": "medium",
+      "split": "test",
+      "question": "What is the total amount of all failed orders?",
+      "sql": "SELECT SUM(amount) FROM orders WHERE sync_status = 'FAILED'",
+      "note": "Uses orders.amount, not monthly_amount.",
+      "predicted_sql": "SELECT SUM(amount) FROM orders WHERE sync_status = 'FAILED';",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 32,
+      "difficulty": "medium",
+      "split": "test",
+      "question": "What is the date of the earliest order?",
+      "sql": "SELECT MIN(order_date) FROM orders",
+      "note": "MIN on a text date works because of YYYY-MM-DD format.",
+      "predicted_sql": "SELECT MIN(order_date) FROM orders",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 34,
+      "difficulty": "medium",
+      "split": "test",
+      "question": "How many orders were placed between 2025-06-01 and 2025-12-31, inclusive?",
+      "sql": "SELECT COUNT(*) FROM orders WHERE order_date BETWEEN '2025-06-01' AND '2025-12-31'",
+      "note": "Inclusive date range.",
+      "predicted_sql": "SELECT COUNT(*) FROM orders WHERE order_date BETWEEN '2025-06-01' AND '2025-12-31';",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 36,
+      "difficulty": "medium",
+      "split": "test",
+      "question": "How many active subscriptions are on the ENTERPRISE plan?",
+      "sql": "SELECT COUNT(*) FROM subscriptions WHERE plan = 'ENTERPRISE' AND status = 'ACTIVE'",
+      "note": "Two conditions; ENTERPRISE here is a plan.",
+      "predicted_sql": "SELECT count(*) FROM subscriptions WHERE status = 'ACTIVE' AND plan = 'ENTERPRISE'",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 38,
+      "difficulty": "medium",
+      "split": "test",
+      "question": "How many CLOSE orders failed to sync?",
+      "sql": "SELECT COUNT(*) FROM orders WHERE order_type = 'CLOSE' AND sync_status = 'FAILED'",
+      "note": "Two filters on one table.",
+      "predicted_sql": "SELECT COUNT(*) FROM orders WHERE order_type = 'CLOSE' AND sync_status = 'FAILED'",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 40,
+      "difficulty": "medium",
+      "split": "test",
+      "question": "How many distinct customers have at least one subscription?",
+      "sql": "SELECT COUNT(DISTINCT customer_id) FROM subscriptions",
+      "note": "COUNT DISTINCT.",
+      "predicted_sql": "SELECT COUNT(DISTINCT customer_id) FROM subscriptions",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 42,
+      "difficulty": "medium",
+      "split": "test",
+      "question": "How many orders belong to active subscriptions versus closed subscriptions? Show the subscription status and the order count.",
+      "sql": "SELECT s.status, COUNT(*) FROM orders o JOIN subscriptions s ON o.subscription_id = s.subscription_id GROUP BY s.status",
+      "note": "2-table join + GROUP BY.",
+      "predicted_sql": "SELECT s.status, COUNT(o.order_id) FROM subscriptions s JOIN orders o ON s.subscription_id = o.subscription_id GROUP BY s.status",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 44,
+      "difficulty": "hard",
+      "split": "test",
+      "question": "How many customers have no subscriptions at all?",
+      "sql": "SELECT COUNT(*) FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM subscriptions)",
+      "note": "Anti-join with NOT IN.",
+      "predicted_sql": "SELECT COUNT(*) FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM subscriptions)",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 46,
+      "difficulty": "hard",
+      "split": "test",
+      "question": "How many failed orders are there for each customer segment? Show the segment and the count.",
+      "sql": "SELECT c.segment, COUNT(*) FROM orders o JOIN subscriptions s ON o.subscription_id = s.subscription_id JOIN customers c ON s.customer_id = c.customer_id WHERE o.sync_status = 'FAILED' GROUP BY c.segment",
+      "note": "3-table join grouped by segment.",
+      "predicted_sql": "SELECT c.segment, COUNT(o.order_id) FROM customers c JOIN subscriptions s ON c.customer_id = s.customer_id JOIN orders o ON s.subscription_id = o.subscription_id WHERE o.sync_status = 'FAILED' GROUP BY c.segment",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 48,
+      "difficulty": "hard",
+      "split": "test",
+      "question": "Who are the top 5 customers by number of orders? Show the customer name and order count, breaking ties by customer_id ascending.",
+      "sql": "SELECT c.name, COUNT(*) FROM orders o JOIN subscriptions s ON o.subscription_id = s.subscription_id JOIN customers c ON s.customer_id = c.customer_id GROUP BY c.customer_id ORDER BY COUNT(*) DESC, c.customer_id ASC LIMIT 5",
+      "note": "Top-N with explicit tie-break.",
+      "predicted_sql": "SELECT c.name, COUNT(o.order_id) AS order_count\nFROM customers c\nJOIN subscriptions s ON c.customer_id = s.customer_id\nJOIN orders o ON s.subscription_id = o.subscription_id\nGROUP BY c.customer_id, c.name\nORDER BY order_count DESC, c.customer_id ASC\nLIMIT 5",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 50,
+      "difficulty": "hard",
+      "split": "test",
+      "question": "Which customers have both an active and a closed subscription? Show the customer name.",
+      "sql": "SELECT c.name FROM customers c JOIN subscriptions s ON s.customer_id = c.customer_id GROUP BY c.customer_id HAVING SUM(s.status = 'ACTIVE') > 0 AND SUM(s.status = 'CLOSED') > 0",
+      "note": "Conditional aggregation in HAVING.",
+      "predicted_sql": "SELECT c.name FROM customers c JOIN subscriptions s ON c.customer_id = s.customer_id GROUP BY c.customer_id, c.name HAVING SUM(CASE WHEN s.status = 'ACTIVE' THEN 1 ELSE 0 END) > 0 AND SUM(CASE WHEN s.status = 'CLOSED' THEN 1 ELSE 0 END) > 0",
+      "correct": true,
+      "error": null
+    },
+    {
+      "id": 52,
+      "difficulty": "ambiguous",
+      "split": "test",
+      "question": "How much revenue do we make each month?",
+      "sql": "SELECT SUM(monthly_amount) FROM subscriptions WHERE status = 'ACTIVE'",
+      "note": "Definition: monthly revenue = sum of monthly_amount of ACTIVE subscriptions (not order amounts, not per-month breakdown).",
+      "predicted_sql": "SELECT strftime('%Y-%m', order_date) AS month, SUM(amount) AS total_revenue FROM orders WHERE sync_status = 'SUCCESS' GROUP BY strftime('%Y-%m', order_date) ORDER BY month;",
+      "correct": false,
+      "error": null
+    },
+    {
+      "id": 54,
+      "difficulty": "ambiguous",
+      "split": "test",
+      "question": "Who are our top 3 biggest customers?",
+      "sql": "SELECT c.name, SUM(s.monthly_amount) FROM customers c JOIN subscriptions s ON s.customer_id = c.customer_id WHERE s.status = 'ACTIVE' GROUP BY c.customer_id ORDER BY 2 DESC, c.customer_id ASC LIMIT 3",
+      "note": "Definition: biggest = highest active monthly amount; show name and total; ties by customer_id.",
+      "predicted_sql": "SELECT c.name\nFROM customers c\nJOIN subscriptions s ON c.customer_id = s.customer_id\nJOIN orders o ON s.subscription_id = o.subscription_id\nGROUP BY c.customer_id, c.name\nORDER BY SUM(o.amount) DESC\nLIMIT 3",
+      "correct": false,
+      "error": null
+    }
+  ]
+}
