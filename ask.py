@@ -9,19 +9,29 @@ client = genai.Client(http_options=types.HttpOptions(timeout=60_000))
 MODEL = os.getenv("MODEL_NAME", "gemini-3.5-flash-lite")
 DB_PATH = "data/subscriptions.db"
 
-# ---- Phase 4 switches: turn on one at a time and rerun eval.py dev ----
-USE_DATE = True       # add today's date to the prompt
-USE_GLOSSARY = True   # add business definitions to the prompt
-MAX_FIXES = 2          # self-correction attempts on SQL errors (0 = off, try 2)
+# ---- Phase 4 switches ----
+USE_DATE = True
+USE_GLOSSARY = True
+MAX_FIXES = 2
+
+# ---- Phase 5 safety limits ----
+MAX_ROWS = 200          # never return more rows than this
+QUERY_TIMEOUT_S = 5     # abort queries running longer than this
 
 BASE_RULES = """You are an expert SQLite analyst.
 Write ONE SQLite SELECT query that answers the user's question using the schema.
-Return ONLY the SQL, with no explanation and no markdown."""
+Return ONLY the SQL, with no explanation and no markdown.
+If the question cannot be answered from this schema, or asks to change or delete data,
+reply exactly: CANNOT_ANSWER: <short reason>"""
 
-# Built from DEV failures only (never from test failures)
 GLOSSARY = """Business definitions (follow these exactly):
 - Churn rate: the percentage of subscriptions whose status is CLOSED.
 - A churned customer has at least one CLOSED subscription and no ACTIVE subscriptions."""
+
+FORBIDDEN = re.compile(
+    r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|ATTACH|DETACH|PRAGMA|VACUUM|REINDEX|TRUNCATE)\b",
+    re.IGNORECASE,
+)
 
 
 def build_system_prompt():
@@ -51,7 +61,7 @@ def call_llm(system, prompt, retries=4):
             )
             return response.text
         except Exception as e:
-            wait = 30 if "429" in str(e) else 2 ** attempt  # rate limit -> wait longer
+            wait = 30 if "429" in str(e) else 2 ** attempt
             print(f"  LLM call failed ({e.__class__.__name__}), retrying in {wait}s...")
             time.sleep(wait)
     raise RuntimeError("LLM unavailable after retries, please try again later.")
@@ -59,7 +69,7 @@ def call_llm(system, prompt, retries=4):
 
 def clean_sql(text):
     sql = text.strip()
-    sql = re.sub(r"^```(?:sql)?\s*|\s*```$", "", sql)  # remove ```sql fences
+    sql = re.sub(r"^```(?:sql)?\s*|\s*```$", "", sql)
     return sql.strip()
 
 
@@ -72,24 +82,57 @@ def generate_sql(question, previous_sql=None, error=None):
     return clean_sql(call_llm(build_system_prompt(), prompt))
 
 
-def run_sql(sql):
-    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)  # read-only
+def validate_sql(sql):
+    """Allow only a single read-only SELECT (or WITH ... SELECT) statement."""
+    s = sql.strip().rstrip(";").strip()
+    if not s:
+        return False, "Empty query."
+   # Blank out text inside  quotes, so values like 'CREATE' or 'a;b' aren't mistaken for SQL
+    code_only = re.sub(r"'(?:[^']|'')*'", "''", s)
+    if ";" in code_only:
+        return False, "Only a single SQL statement is allowed."
+    if not re.match(r"^(SELECT|WITH)\b", code_only, re.IGNORECASE):
+        return False, "Only SELECT queries are allowed."
+    if FORBIDDEN.search(code_only):
+        return False, "Query contains a forbidden keyword."
+    return True, s
+
+
+def run_sql(sql, max_rows=None):
+    """Run on a read-only connection with a timeout. max_rows=None returns all rows."""
+    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    deadline = time.monotonic() + QUERY_TIMEOUT_S
+    conn.set_progress_handler(lambda: 1 if time.monotonic() > deadline else 0, 10_000)
     try:
-        return conn.execute(sql).fetchall()
+        cur = conn.execute(sql)
+        return cur.fetchall() if max_rows is None else cur.fetchmany(max_rows)
     finally:
         conn.close()
 
 
 def answer(question):
-    """Generate SQL, run it, and self-correct on errors up to MAX_FIXES times."""
+    """Generate SQL, check it, run it safely, and self-correct on errors."""
     sql = generate_sql(question)
     for attempt in range(MAX_FIXES + 1):
+        if sql.upper().startswith("CANNOT_ANSWER"):
+            reason = sql.split(":", 1)[1].strip() if ":" in sql else "Not answerable from this data."
+            return {"status": "cannot_answer", "sql": None, "rows": None,
+                    "message": reason, "attempts": attempt + 1}
+
+        ok, result = validate_sql(sql)
+        if not ok:
+            return {"status": "blocked", "sql": sql, "rows": None,
+                    "message": result, "attempts": attempt + 1}
+        sql = result
+
         try:
-            rows = run_sql(sql)
-            return {"sql": sql, "rows": rows, "error": None, "attempts": attempt + 1}
+            rows = run_sql(sql, MAX_ROWS + 1)
+            return {"status": "ok", "sql": sql, "rows": rows[:MAX_ROWS],
+                    "truncated": len(rows) > MAX_ROWS, "message": None, "attempts": attempt + 1}
         except sqlite3.Error as e:
             if attempt == MAX_FIXES:
-                return {"sql": sql, "rows": None, "error": str(e), "attempts": attempt + 1}
+                return {"status": "error", "sql": sql, "rows": None,
+                        "message": str(e), "attempts": attempt + 1}
             sql = generate_sql(question, previous_sql=sql, error=str(e))
 
 
@@ -103,10 +146,15 @@ if __name__ == "__main__":
         except RuntimeError as e:
             print(e)
             continue
-        print("SQL:", res["sql"])
-        if res["error"]:
-            print("SQL error:", res["error"])
-        else:
+
+        if res["status"] == "ok":
+            print("SQL:", res["sql"])
             print("Result:", res["rows"])
-        if res["attempts"] > 1:
-            print(f"(self-corrected after {res['attempts']} attempts)")
+            if res["truncated"]:
+                print(f"(showing first {MAX_ROWS} rows only)")
+        elif res["status"] == "cannot_answer":
+            print("Can't answer that from this data:", res["message"])
+        elif res["status"] == "blocked":
+            print("Blocked for safety:", res["message"])
+        else:
+            print("SQL error:", res["message"])

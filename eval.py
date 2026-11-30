@@ -20,24 +20,28 @@ print(f"Config: {config}\n")
 
 results = []
 for t in tests:
-    expected = normalize(run_sql(t["sql"]))
-    pred_sql, correct, error, attempts = None, False, None, 0
+    expect = t.get("expect", "rows")       # "rows" = normal test, "cannot_answer" = must refuse
+    expected = normalize(run_sql(t["sql"])) if expect == "rows" else None
+    res, correct, api_error = None, False, None
     try:
         res = answer(t["question"])
-        pred_sql, attempts = res["sql"], res["attempts"]
-        if res["rows"] is not None:
-            correct = normalize(res["rows"]) == expected
+        if expect == "cannot_answer":
+            correct = res["status"] in ("cannot_answer", "blocked")
         else:
-            error = res["error"]
+            correct = res["status"] == "ok" and normalize(res["rows"]) == expected
     except Exception as e:
-        error = str(e)
+        api_error = str(e)
 
-    # PASS = right answer, FAIL = wrong SQL, ERROR = no answer from the API
-    status = "PASS" if correct else ("ERROR" if pred_sql is None else "FAIL")
-    fixed = f" (self-corrected, {attempts} attempts)" if attempts > 1 else ""
-    print(f"[{status}] #{t['id']} ({t['difficulty']}) {t['question']}{fixed}")
-    results.append({**t, "predicted_sql": pred_sql, "correct": correct,
-                    "error": error, "attempts": attempts})
+    if api_error:
+        label = "ERROR"
+    else:
+        label = "PASS" if correct else f"FAIL ({res['status']})"
+    print(f"[{label}] #{t['id']} ({t['difficulty']}) {t['question']}")
+
+    results.append({**t, "status": res["status"] if res else None,
+                    "predicted_sql": res["sql"] if res else None,
+                    "message": res["message"] if res else api_error,
+                    "correct": correct})
     time.sleep(5)  # stay under the free-tier limit of 15 requests per minute
 
 total = sum(r["correct"] for r in results)
@@ -46,7 +50,7 @@ print(f"Split: {SPLIT}")
 print(f"Config: {config}")
 print(f"Overall: {total}/{len(results)} = {total / len(results):.0%}")
 
-api_errors = sum(1 for r in results if r["predicted_sql"] is None)
+api_errors = sum(1 for r in results if r["status"] is None)
 if api_errors:
     print(f"WARNING: {api_errors} tests got no answer (API errors). Score is not reliable, rerun.")
 

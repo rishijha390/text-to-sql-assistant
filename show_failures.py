@@ -8,5 +8,7 @@ print(f"File: {latest}\n")
 for r in data["results"]:
     if not r["correct"]:
         print(f"#{r['id']} {r['question']}")
-        print(f"   predicted: {r['predicted_sql']}")
-        print(f"   error:     {r['error']}\n")
+        print(f"   status:    {r.get('status')}")
+        print(f"   predicted: {r.get('predicted_sql')}")
+        print(f"   expected:  {r.get('sql')}")
+        print(f"   message:   {r.get('message')}\n")
