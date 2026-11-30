@@ -1,0 +1,132 @@
+{
+  "model": "models/gemini-3.5-flash-lite",
+  "split": "test2",
+  "config": {
+    "USE_DATE": true,
+    "USE_GLOSSARY": true,
+    "MAX_FIXES": 2
+  },
+  "score": 0.8,
+  "results": [
+    {
+      "id": 56,
+      "difficulty": "easy",
+      "split": "test2",
+      "question": "How many customers are in the SMB segment?",
+      "sql": "SELECT COUNT(*) FROM customers WHERE segment = 'SMB'",
+      "note": "Segment filter.",
+      "predicted_sql": "SELECT COUNT(*) FROM customers WHERE segment = 'SMB'",
+      "correct": true,
+      "error": null,
+      "attempts": 1
+    },
+    {
+      "id": 57,
+      "difficulty": "medium",
+      "split": "test2",
+      "question": "What is the total amount of all successful RENEWAL orders?",
+      "sql": "SELECT SUM(amount) FROM orders WHERE order_type = 'RENEWAL' AND sync_status = 'SUCCESS'",
+      "note": "Two filters + SUM on orders.amount.",
+      "predicted_sql": "SELECT SUM(amount) FROM orders WHERE order_type = 'RENEWAL' AND sync_status = 'SUCCESS'",
+      "correct": true,
+      "error": null,
+      "attempts": 1
+    },
+    {
+      "id": 58,
+      "difficulty": "medium",
+      "split": "test2",
+      "question": "How many orders were placed this year?",
+      "sql": "SELECT COUNT(*) FROM orders WHERE substr(order_date, 1, 4) = strftime('%Y', 'now')",
+      "note": "Relative date: needs current year.",
+      "predicted_sql": "SELECT count(*) FROM orders WHERE order_date >= '2026-01-01' AND order_date <= '2026-12-31'",
+      "correct": true,
+      "error": null,
+      "attempts": 1
+    },
+    {
+      "id": 59,
+      "difficulty": "medium",
+      "split": "test2",
+      "question": "How many orders were placed last month?",
+      "sql": "SELECT COUNT(*) FROM orders WHERE substr(order_date, 1, 7) = strftime('%Y-%m', 'now', 'start of month', '-1 month')",
+      "note": "Relative date: previous calendar month.",
+      "predicted_sql": "SELECT count(*) FROM orders WHERE order_date >= date('2026-11-01', '-1 month') AND order_date < '2026-11-01'",
+      "correct": true,
+      "error": null,
+      "attempts": 1
+    },
+    {
+      "id": 60,
+      "difficulty": "hard",
+      "split": "test2",
+      "question": "Which plan has the highest number of failed orders? Show the plan and the count.",
+      "sql": "SELECT s.plan, COUNT(*) FROM orders o JOIN subscriptions s ON o.subscription_id = s.subscription_id WHERE o.sync_status = 'FAILED' GROUP BY s.plan ORDER BY 2 DESC LIMIT 1",
+      "note": "Join + top-1.",
+      "predicted_sql": "SELECT s.plan, COUNT(o.order_id) AS failed_order_count\nFROM orders o\nJOIN subscriptions s ON o.subscription_id = s.subscription_id\nWHERE o.sync_status = 'FAILED'\nGROUP BY s.plan\nORDER BY failed_order_count DESC\nLIMIT 1;",
+      "correct": true,
+      "error": null,
+      "attempts": 1
+    },
+    {
+      "id": 61,
+      "difficulty": "hard",
+      "split": "test2",
+      "question": "How many customers in Delhi have at least one active subscription?",
+      "sql": "SELECT COUNT(DISTINCT c.customer_id) FROM customers c JOIN subscriptions s ON s.customer_id = c.customer_id WHERE c.city = 'Delhi' AND s.status = 'ACTIVE'",
+      "note": "DISTINCT after join.",
+      "predicted_sql": "SELECT COUNT(DISTINCT c.customer_id)\nFROM customers c\nJOIN subscriptions s ON c.customer_id = s.customer_id\nWHERE c.city = 'Delhi' AND s.status = 'ACTIVE'",
+      "correct": true,
+      "error": null,
+      "attempts": 1
+    },
+    {
+      "id": 62,
+      "difficulty": "hard",
+      "split": "test2",
+      "question": "For each city, what percentage of orders failed? Show the city and the percentage rounded to 2 decimals.",
+      "sql": "SELECT c.city, ROUND(100.0 * SUM(o.sync_status = 'FAILED') / COUNT(*), 2) FROM orders o JOIN subscriptions s ON o.subscription_id = s.subscription_id JOIN customers c ON s.customer_id = c.customer_id GROUP BY c.city",
+      "note": "3-table join + per-group percentage.",
+      "predicted_sql": "SELECT \n    c.city,\n    ROUND(CAST(SUM(CASE WHEN o.sync_status = 'FAILED' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(o.order_id), 2) AS failed_percentage\nFROM customers c\nJOIN subscriptions s ON c.customer_id = s.customer_id\nJOIN orders o ON s.subscription_id = o.subscription_id\nWHERE c.city IS NOT NULL\nGROUP BY c.city",
+      "correct": true,
+      "error": null,
+      "attempts": 1
+    },
+    {
+      "id": 63,
+      "difficulty": "hard",
+      "split": "test2",
+      "question": "How many subscriptions have at least one AMEND order but no RENEWAL order?",
+      "sql": "SELECT COUNT(*) FROM subscriptions WHERE subscription_id IN (SELECT subscription_id FROM orders WHERE order_type = 'AMEND') AND subscription_id NOT IN (SELECT subscription_id FROM orders WHERE order_type = 'RENEWAL')",
+      "note": "IN + NOT IN.",
+      "predicted_sql": "SELECT COUNT(DISTINCT s.subscription_id)\nFROM subscriptions s\nJOIN orders o1 ON s.subscription_id = o1.subscription_id AND o1.order_type = 'AMEND'\nWHERE NOT EXISTS (\n    SELECT 1 \n    FROM orders o2 \n    WHERE o2.subscription_id = s.subscription_id \n      AND o2.order_type = 'RENEWAL'\n);",
+      "correct": true,
+      "error": null,
+      "attempts": 1
+    },
+    {
+      "id": 64,
+      "difficulty": "ambiguous",
+      "split": "test2",
+      "question": "Which cities have churned customers? Show the city and the number of churned customers.",
+      "sql": "SELECT c.city, COUNT(*) FROM customers c WHERE c.customer_id IN (SELECT customer_id FROM subscriptions GROUP BY customer_id HAVING SUM(status = 'ACTIVE') = 0 AND SUM(status = 'CLOSED') > 0) GROUP BY c.city",
+      "note": "Uses glossary definition of churned customer (generalisation of a covered term).",
+      "predicted_sql": "SELECT c.city, COUNT(DISTINCT c.customer_id) AS churned_customer_count\nFROM customers c\nJOIN subscriptions s ON c.customer_id = s.customer_id\nGROUP BY c.city\nHAVING SUM(CASE WHEN s.status = 'ACTIVE' THEN 1 ELSE 0 END) = 0\n   AND SUM(CASE WHEN s.status = 'CLOSED' THEN 1 ELSE 0 END) > 0\nORDER BY churned_customer_count DESC, c.city;",
+      "correct": false,
+      "error": null,
+      "attempts": 1
+    },
+    {
+      "id": 65,
+      "difficulty": "ambiguous",
+      "split": "test2",
+      "question": "What is our renewal rate?",
+      "sql": "SELECT ROUND(100.0 * COUNT(DISTINCT CASE WHEN order_type = 'RENEWAL' THEN subscription_id END) / COUNT(DISTINCT subscription_id), 2) FROM orders",
+      "note": "Definition NOT in glossary: % of subscriptions with at least one RENEWAL order. Measures behaviour on an undefined term.",
+      "predicted_sql": "SELECT \n  (CAST(SUM(CASE WHEN order_type = 'RENEWAL' THEN 1 ELSE 0 END) AS REAL) / \n   NULLIF(SUM(CASE WHEN order_type IN ('CREATE', 'RENEWAL') THEN 1 ELSE 0 END), 0)) * 100 AS renewal_rate\nFROM orders\nWHERE sync_status = 'SUCCESS'",
+      "correct": false,
+      "error": null,
+      "attempts": 1
+    }
+  ]
+}
