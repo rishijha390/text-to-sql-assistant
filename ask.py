@@ -109,6 +109,18 @@ def run_sql(sql, max_rows=None):
     finally:
         conn.close()
 
+def run_sql_with_columns(sql, max_rows):
+    """Like run_sql, but also returns column names (for displaying tables)."""
+    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    deadline = time.monotonic() + QUERY_TIMEOUT_S
+    conn.set_progress_handler(lambda: 1 if time.monotonic() > deadline else 0, 10_000)
+    try:
+        cur = conn.execute(sql)
+        columns = [d[0] for d in cur.description]
+        return columns, cur.fetchmany(max_rows)
+    finally:
+        conn.close()
+
 
 def answer(question):
     """Generate SQL, check it, run it safely, and self-correct on errors."""
@@ -126,8 +138,8 @@ def answer(question):
         sql = result
 
         try:
-            rows = run_sql(sql, MAX_ROWS + 1)
-            return {"status": "ok", "sql": sql, "rows": rows[:MAX_ROWS],
+            columns, rows = run_sql_with_columns(sql, MAX_ROWS + 1)
+            return {"status": "ok", "sql": sql, "columns": columns, "rows": rows[:MAX_ROWS],
                     "truncated": len(rows) > MAX_ROWS, "message": None, "attempts": attempt + 1}
         except sqlite3.Error as e:
             if attempt == MAX_FIXES:
